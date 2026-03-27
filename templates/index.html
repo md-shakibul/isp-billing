@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ISP Billing Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#0f1117; --bg2:#161b27; --bg3:#1e2535; --bg4:#252d3d;
+    --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.13);
+    --text:#f0f2f7; --text2:#8b93a8; --text3:#545d72;
+    --accent:#3b82f6; --accent-dim:rgba(59,130,246,0.15);
+    --green:#22c55e; --green-dim:rgba(34,197,94,0.12);
+    --red:#ef4444; --red-dim:rgba(239,68,68,0.12);
+    --amber:#f59e0b; --amber-dim:rgba(245,158,11,0.12);
+    --purple:#a855f7; --purple-dim:rgba(168,85,247,0.12);
+    --radius:10px; --radius-lg:14px;
+    font-family:'DM Sans',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+  #loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px;}
+  .login-card{background:var(--bg2);border:1px solid var(--border2);border-radius:20px;padding:40px 36px;width:100%;max-width:400px;}
+  .login-logo{width:52px;height:52px;background:var(--accent);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:20px;}
+  .login-title{font-size:22px;font-weight:600;letter-spacing:-0.4px;margin-bottom:4px;}
+  .login-sub{font-size:13px;color:var(--text2);margin-bottom:28px;}
+  .lfield{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .lfield label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;}
+  .lfield input{background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:10px 14px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.15s;width:100%;}
+  .lfield input:focus{border-color:var(--accent);}
+  .login-btn{width:100%;padding:11px;background:var(--accent);color:white;border:none;border-radius:9px;font-size:14px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:6px;transition:background 0.15s;}
+  .login-btn:hover{background:#2563eb;}
+  .login-btn:disabled{opacity:0.5;cursor:not-allowed;}
+  .login-err{font-size:12px;color:var(--red);background:var(--red-dim);border-radius:8px;padding:8px 12px;margin-top:10px;display:none;}
+  .login-note{font-size:11px;color:var(--text3);text-align:center;margin-top:16px;line-height:1.6;}
+  #setupBanner{background:var(--amber-dim);border:1px solid rgba(245,158,11,0.25);border-radius:12px;padding:14px 18px;margin-bottom:20px;font-size:13px;color:var(--amber);display:none;line-height:1.6;}
+  #setupBanner strong{color:#fbbf24;}
+  #appScreen{display:none;}
+  .app{max-width:1100px;margin:0 auto;padding:24px 16px;}
+  .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px;}
+  .header-left{display:flex;align-items:center;gap:12px;}
+  .logo{width:40px;height:40px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .app-name{font-size:20px;font-weight:600;letter-spacing:-0.3px;}
+  .app-sub{font-size:12px;color:var(--text2);margin-top:1px;}
+  .header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .user-pill{display:flex;align-items:center;gap:7px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:5px 12px 5px 8px;font-size:12px;color:var(--text2);}
+  .user-av{width:22px;height:22px;border-radius:50%;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--accent);font-weight:600;}
+  .sync-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-left:4px;vertical-align:middle;}
+  .sync-dot.syncing{background:var(--amber);animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+  .month-nav{display:flex;align-items:center;gap:8px;}
+  .month-nav button{background:var(--bg3);border:1px solid var(--border);color:var(--text);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background 0.15s;}
+  .month-nav button:hover{background:var(--bg4);}
+  .month-display{font-size:15px;font-weight:500;min-width:155px;text-align:center;}
+
+  /* STATS ROW */
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px;}
+  .stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;}
+  .stat-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;}
+  .stat-val{font-size:26px;font-weight:600;font-family:'DM Mono',monospace;letter-spacing:-0.5px;}
+  .stat-val.blue{color:var(--accent);}.stat-val.green{color:var(--green);}.stat-val.red{color:var(--red);}.stat-val.amber{color:var(--amber);}
+  .stat-val.purple{color:var(--purple);}.stat-val.teal{color:#2dd4bf;}
+
+  /* PROFIT STRIP */
+  .profit-strip{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
+  .profit-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;}
+  .profit-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+  .profit-val{font-size:22px;font-weight:600;font-family:'DM Mono',monospace;}
+  .profit-val.pos{color:#2dd4bf;}.profit-val.neg{color:var(--red);}
+  .profit-icon{font-size:28px;opacity:0.5;}
+
+  /* EXPENSES PANEL */
+  .exp-panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin-bottom:20px;}
+  .exp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;cursor:pointer;user-select:none;}
+  .exp-title{font-size:13px;font-weight:500;color:var(--text2);display:flex;align-items:center;gap:8px;}
+  .exp-total-badge{background:var(--purple-dim);color:var(--purple);font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;font-family:'DM Mono',monospace;}
+  .exp-chevron{color:var(--text3);font-size:14px;transition:transform 0.2s;}
+  .exp-chevron.open{transform:rotate(180deg);}
+  .exp-body{display:none;}
+  .exp-body.open{display:block;}
+  .exp-add-row{display:flex;gap:8px;margin-bottom:14px;align-items:flex-end;flex-wrap:wrap;}
+  .exp-add-row input{flex:1;min-width:120px;}
+  .exp-add-row input.amt-input{max-width:140px;}
+  .exp-list{display:flex;flex-direction:column;gap:6px;}
+  .exp-item{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border-radius:9px;padding:10px 14px;gap:10px;}
+  .exp-item-left{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}
+  .exp-dot{width:7px;height:7px;border-radius:50%;background:var(--purple);flex-shrink:0;}
+  .exp-name{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .exp-amt{font-family:'DM Mono',monospace;font-size:13px;font-weight:600;color:var(--purple);white-space:nowrap;}
+  .exp-del{background:transparent;color:var(--text3);border:none;font-size:16px;padding:2px 6px;cursor:pointer;border-radius:5px;line-height:1;flex-shrink:0;}
+  .exp-del:hover{color:var(--red);background:var(--red-dim);}
+  .exp-empty{font-size:13px;color:var(--text3);text-align:center;padding:16px 0;}
+
+  .panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin-bottom:20px;}
+  .panel-title{font-size:13px;font-weight:500;color:var(--text2);margin-bottom:14px;}
+  .add-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;align-items:end;}
+  .field{display:flex;flex-direction:column;gap:5px;}
+  .field label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.4px;}
+  input[type=text],input[type=number],select{background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 12px;font-size:13px;font-family:'DM Sans',sans-serif;width:100%;transition:border-color 0.15s;outline:none;}
+  input:focus,select:focus{border-color:var(--accent);}
+  select option{background:var(--bg3);}
+  .btn{padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:500;font-family:'DM Sans',sans-serif;transition:all 0.15s;}
+  .btn-primary{background:var(--accent);color:white;}.btn-primary:hover{background:#2563eb;}
+  .btn-ghost{background:var(--bg3);color:var(--text2);border:1px solid var(--border);}.btn-ghost:hover{background:var(--bg4);color:var(--text);}
+  .btn-purple{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(168,85,247,0.25);}.btn-purple:hover{background:rgba(168,85,247,0.22);}
+  .btn-paid{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,197,94,0.2);font-size:12px;padding:5px 12px;}.btn-paid:hover{background:rgba(34,197,94,0.2);}
+  .btn-undo{background:var(--bg3);color:var(--text3);border:1px solid var(--border);font-size:12px;padding:5px 12px;}.btn-undo:hover{color:var(--text2);}
+  .btn-del{background:transparent;color:var(--text3);border:none;font-size:17px;padding:3px 7px;cursor:pointer;border-radius:6px;line-height:1;}.btn-del:hover{color:var(--red);background:var(--red-dim);}
+  .filters{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+  .filters input[type=text]{flex:1;min-width:200px;}
+  .filters select{width:150px;}
+  .table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+  .table-scroll{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;}
+  thead th{padding:12px 14px;font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;text-align:left;background:var(--bg3);border-bottom:1px solid var(--border);white-space:nowrap;}
+  tbody tr{border-bottom:1px solid var(--border);transition:background 0.1s;}
+  tbody tr:last-child{border-bottom:none;}
+  tbody tr:hover{background:var(--bg3);}
+  tbody td{padding:11px 14px;font-size:13px;vertical-align:middle;}
+  .td-num{color:var(--text3);font-size:11px;font-family:'DM Mono',monospace;}
+  .td-name{font-weight:500;}.td-id{font-family:'DM Mono',monospace;font-size:12px;color:var(--accent);}
+  .td-phone{color:var(--text2);font-family:'DM Mono',monospace;font-size:12px;}
+  .td-area{color:var(--text2);}.td-amt{font-family:'DM Mono',monospace;font-weight:500;}
+  .td-date{color:var(--text3);font-size:12px;font-family:'DM Mono',monospace;}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:3px 9px;border-radius:20px;}
+  .badge::before{content:'';width:5px;height:5px;border-radius:50%;}
+  .badge.paid{background:var(--green-dim);color:var(--green);}.badge.paid::before{background:var(--green);}
+  .badge.unpaid{background:var(--red-dim);color:var(--red);}.badge.unpaid::before{background:var(--red);}
+  .pagination{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-top:1px solid var(--border);}
+  .page-info{font-size:12px;color:var(--text3);}
+  .page-btns{display:flex;gap:6px;}
+  .page-btns button{background:var(--bg3);border:1px solid var(--border);color:var(--text2);width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:13px;}
+  .page-btns button:hover:not(:disabled){background:var(--bg4);}
+  .page-btns button:disabled{opacity:0.3;cursor:default;}
+  .empty{padding:48px 24px;text-align:center;color:var(--text3);}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--bg4);border:1px solid var(--border2);color:var(--text);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:500;z-index:9999;opacity:0;transform:translateY(8px);transition:all 0.2s;pointer-events:none;}
+  .toast.show{opacity:1;transform:translateY(0);}
+  .toast.green{border-color:rgba(34,197,94,0.3);color:var(--green);}.toast.red{border-color:rgba(239,68,68,0.3);color:var(--red);}
+  .toast.purple{border-color:rgba(168,85,247,0.3);color:var(--purple);}
+  .divider{height:1px;background:var(--border);margin:4px 0 20px;}
+  @media(max-width:700px){
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr));}.stat-val{font-size:20px;}
+    .profit-strip{grid-template-columns:1fr;}
+    .header{flex-direction:column;align-items:flex-start;}
+    .add-grid{grid-template-columns:1fr 1fr;}
+    thead th:nth-child(5),tbody td:nth-child(5){display:none;}
+  }
+  @media(max-width:480px){.add-grid{grid-template-columns:1fr;}.filters{flex-direction:column;}.login-card{padding:28px 20px;}.profit-val{font-size:18px;}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">📡</div>
+    <div class="login-title">ISP Billing Tracker</div>
+    <div class="login-sub">Sign in to manage your clients</div>
+    <div class="lfield"><label>Email</label><input id="loginEmail" type="text" placeholder="you@gmail.com" autocomplete="email"/></div>
+    <div class="lfield"><label>Password</label><input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password"/></div>
+    <button class="login-btn" id="loginBtn">Sign In</button>
+    <div class="login-err" id="loginErr"></div>
+    <div class="login-note">First time? Enter any email + password (min 6 chars).<br/>Your account is created automatically.</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appScreen">
+<div class="app">
+  <div id="setupBanner">⚠️ <strong>Demo mode — data is saved on this device only.</strong> To sync between PC and phone, add your Firebase config.</div>
+
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">📡</div>
+      <div><div class="app-name">ISP Billing Tracker</div><div class="app-sub">Monthly payment management <span class="sync-dot" id="syncDot"></span></div></div>
+    </div>
+    <div class="header-right">
+      <div class="user-pill"><div class="user-av" id="userAv">?</div><span id="userEmail">—</span></div>
+      <div class="month-nav">
+        <button id="prevM">‹</button>
+        <div class="month-display" id="monthDisplay"></div>
+        <button id="nextM">›</button>
+      </div>
+      <button class="btn btn-ghost" id="logoutBtn" style="font-size:12px;padding:6px 12px;">Sign out</button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-card"><div class="stat-label">Total Clients</div><div class="stat-val blue" id="sTotal">0</div></div>
+    <div class="stat-card"><div class="stat-label">Paid</div><div class="stat-val green" id="sPaid">0</div></div>
+    <div class="stat-card"><div class="stat-label">Unpaid</div><div class="stat-val red" id="sUnpaid">0</div></div>
+    <div class="stat-card"><div class="stat-label">Revenue Collected</div><div class="stat-val amber" id="sRev">৳0</div></div>
+  </div>
+
+  <!-- EXPENSE + PROFIT SUMMARY -->
+  <div class="profit-strip">
+    <div class="profit-card">
+      <div>
+        <div class="profit-label">Total Expenses</div>
+        <div class="profit-val" id="pExp" style="color:var(--purple)">৳0</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;" id="pExpCount">0 items this month</div>
+      </div>
+      <div class="profit-icon">💸</div>
+    </div>
+    <div class="profit-card">
+      <div>
+        <div class="profit-label">Net Profit</div>
+        <div class="profit-val pos" id="pProfit">৳0</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">Revenue − Expenses</div>
+      </div>
+      <div class="profit-icon" id="profitIcon">📈</div>
+    </div>
+  </div>
+
+  <!-- EXPENSES PANEL -->
+  <div class="exp-panel">
+    <div class="exp-header" id="expToggle">
+      <div class="exp-title">
+        💸 Monthly Expenses
+        <span class="exp-total-badge" id="expTotalBadge">৳0</span>
+      </div>
+      <span class="exp-chevron open" id="expChevron">▲</span>
+    </div>
+    <div class="exp-body open" id="expBody">
+      <div class="exp-add-row">
+        <input type="text" id="expName" placeholder="Expense name (e.g. Office Rent, Staff Salary...)"/>
+        <input type="number" id="expAmt" class="amt-input" placeholder="Amount ৳"/>
+        <button class="btn btn-purple" id="expAddBtn">+ Add Expense</button>
+      </div>
+      <div class="exp-list" id="expList">
+        <div class="exp-empty" id="expEmpty">No expenses added for this month yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ADD CLIENT -->
+  <div class="panel">
+    <div class="panel-title">➕ Add New Client</div>
+    <div class="add-grid">
+      <div class="field"><label>Client ID</label><input id="newId" type="text" placeholder="e.g. C-001"/></div>
+      <div class="field"><label>Full Name</label><input id="newName" type="text" placeholder="Rahim Ahmed"/></div>
+      <div class="field"><label>Phone</label><input id="newPhone" type="text" placeholder="017XXXXXXXX"/></div>
+      <div class="field"><label>Area</label><input id="newArea" type="text" placeholder="Mirpur-10"/></div>
+      <div class="field"><label>Package</label>
+        <select id="newPkg"><option>5 Mbps</option><option selected>10 Mbps</option><option>20 Mbps</option><option>30 Mbps</option><option>50 Mbps</option></select>
+      </div>
+      <div class="field"><label>Bill Amount (৳)</label><input id="newAmt" type="number" placeholder="700"/></div>
+      <div class="field" style="justify-content:flex-end;"><button class="btn btn-primary" id="addBtn">+ Add Client</button></div>
+    </div>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <input type="text" id="search" placeholder="🔍  Search by name, phone or ID..."/>
+    <select id="filterArea"><option value="all">All Areas</option></select>
+    <select id="filterStatus"><option value="all">All Status</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option></select>
+    <button class="btn btn-ghost" id="exportBtn" style="margin-left:auto;">⬇ Export CSV</button>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>#</th><th>ID</th><th>Name</th><th>Phone</th><th>Area</th><th>Package</th><th>Bill</th><th>Status</th><th>Paid On</th><th>Action</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div id="emptyState" class="empty" style="display:none"><div style="font-size:32px;margin-bottom:10px">🔍</div><div style="font-size:14px">No clients found</div></div>
+    <div class="pagination">
+      <div class="page-info" id="pageInfo"></div>
+      <div class="page-btns"><button id="prevP">‹</button><button id="nextP">›</button></div>
+    </div>
+  </div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+
+<!-- Replace everything inside <script>...</script> at the bottom with this -->
+<script>
+const PER_PAGE = 20;
+let page = 0, clients = [], payments = {}, expenses = {};
+let now = new Date(), curMonth = now.getMonth(), curYear = now.getFullYear();
+
+function monthKey() { return `${curYear}-${String(curMonth+1).padStart(2,'0')}`; }
+function monthLabel() { return new Date(curYear,curMonth,1).toLocaleString('en-BD',{month:'long',year:'numeric'}); }
+function getStatus(id) { return payments[monthKey()]?.[id]?.status || 'unpaid'; }
+function getPaidDate(id) { return payments[monthKey()]?.[id]?.date || ''; }
+function getExpenses() { return expenses[monthKey()] || []; }
+
+async function api(url, method='GET', body=null) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+// ── Auth ──────────────────────────────────────────────
+function showLogin() { document.getElementById('loginScreen').style.display='flex'; document.getElementById('appScreen').style.display='none'; }
+function showApp()   { document.getElementById('loginScreen').style.display='none'; document.getElementById('appScreen').style.display='block'; }
+
+// Check if already logged in
+api('/api/me').then(d => {
+  if (d.ok) {
+    document.getElementById('userEmail').textContent = d.email;
+    document.getElementById('userAv').textContent = d.email[0].toUpperCase();
+    showApp(); loadAll();
+  } else { showLogin(); }
+});
+
+document.getElementById('loginBtn').onclick = async () => {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginErr');
+  const btn   = document.getElementById('loginBtn');
+  if (!email || !pass) { showErrMsg('Enter email and password'); return; }
+  btn.disabled = true; btn.textContent = 'Signing in…'; errEl.style.display = 'none';
+  // Try login first, then register
+  let d = await api('/api/login', 'POST', {email, password: pass});
+  if (d.error && d.error.includes('Wrong')) {
+    d = await api('/api/register', 'POST', {email, password: pass});
+  }
+  if (d.ok) {
+    document.getElementById('userEmail').textContent = d.email;
+    document.getElementById('userAv').textContent = d.email[0].toUpperCase();
+    showApp(); loadAll();
+  } else {
+    showErrMsg(d.error || 'Login failed');
+    btn.disabled = false; btn.textContent = 'Sign In';
+  }
+};
+document.getElementById('loginPass').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('loginBtn').click(); });
+document.getElementById('logoutBtn').onclick = async () => { await api('/api/logout','POST'); showLogin(); };
+
+function showErrMsg(m) { const e=document.getElementById('loginErr'); e.textContent=m; e.style.display='block'; }
+
+// ── Load all data for current month ──────────────────
+async function loadAll() {
+  const mk = monthKey();
+  setSyncing(true);
+  try {
+    const [cls, pays, exps] = await Promise.all([
+      api('/api/clients'),
+      api(`/api/payments/${mk}`),
+      api(`/api/expenses/${mk}`)
+    ]);
+    clients = cls;
+    // Build payments map: { "YYYY-MM": { client_db_id: {status, date} } }
+    payments[mk] = {};
+    pays.forEach(p => { payments[mk][p.client_id] = {status: p.status, date: p.paid_date}; });
+    // Build expenses map
+    expenses[mk] = exps;
+    populateAreas(); render(); renderExpenses();
+  } catch(e) { showToast('Load error','red'); }
+  finally { setSyncing(false); }
+}
+
+function setSyncing(on) { document.getElementById('syncDot').className='sync-dot'+(on?' syncing':''); }
+
+// ── Clients ───────────────────────────────────────────
+document.getElementById('addBtn').onclick = async () => {
+  const cid   = document.getElementById('newId').value.trim();
+  const name  = document.getElementById('newName').value.trim();
+  const phone = document.getElementById('newPhone').value.trim();
+  const area  = document.getElementById('newArea').value.trim();
+  const pkg   = document.getElementById('newPkg').value;
+  const amt   = parseInt(document.getElementById('newAmt').value) || 0;
+  if (!name) { showToast('Enter client name','red'); return; }
+  const d = await api('/api/clients','POST',{client_id:cid,name,phone,area,pkg,amt});
+  if (d.error) { showToast(d.error,'red'); return; }
+  ['newId','newName','newPhone','newArea','newAmt'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('newPkg').value='10 Mbps';
+  await loadAll(); showToast(`✓ ${name} added!`,'green');
+};
+
+async function delClient(id) {
+  if (!confirm('Delete this client? All records removed.')) return;
+  await api(`/api/clients/${id}`,'DELETE');
+  await loadAll(); showToast('Client deleted');
+}
+
+async function markPay(clientDbId, status) {
+  const mk = monthKey();
+  const date = new Date().toISOString().slice(0,10);
+  await api('/api/payments','POST',{client_id: clientDbId, month_key: mk, status, paid_date: status==='paid'?date:''});
+  if (!payments[mk]) payments[mk] = {};
+  if (status==='unpaid') { delete payments[mk][clientDbId]; showToast('Marked unpaid','red'); }
+  else { payments[mk][clientDbId]={status,date}; showToast('✓ Payment recorded!','green'); }
+  render();
+}
+
+// ── Expenses ──────────────────────────────────────────
+document.getElementById('expToggle').onclick = () => {
+  const body=document.getElementById('expBody');
+  const chev=document.getElementById('expChevron');
+  const open=body.classList.toggle('open');
+  chev.classList.toggle('open',open); chev.textContent=open?'▲':'▼';
+};
+
+document.getElementById('expAddBtn').onclick = async () => {
+  const name = document.getElementById('expName').value.trim();
+  const amt  = parseFloat(document.getElementById('expAmt').value) || 0;
+  if (!name) { showToast('Enter expense name','red'); return; }
+  if (!amt)  { showToast('Enter amount','red'); return; }
+  const mk = monthKey();
+  const d = await api('/api/expenses','POST',{month_key: mk, name, amt});
+  if (d.error) { showToast(d.error,'red'); return; }
+  document.getElementById('expName').value='';
+  document.getElementById('expAmt').value='';
+  if (!expenses[mk]) expenses[mk]=[];
+  expenses[mk].push(d);
+  renderExpenses(); updateFinancials();
+  showToast('Expense added','purple');
+};
+
+document.getElementById('expAmt').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('expAddBtn').click(); });
+
+function renderExpenses() {
+  const list = getExpenses();
+  const container = document.getElementById('expList');
+  const emptyEl   = document.getElementById('expEmpty');
+  [...container.querySelectorAll('.exp-item')].forEach(el=>el.remove());
+  if (list.length===0) { emptyEl.style.display='block'; return; }
+  emptyEl.style.display='none';
+  list.forEach(exp => {
+    const div=document.createElement('div'); div.className='exp-item';
+    div.innerHTML=`
+      <div class="exp-item-left"><div class="exp-dot"></div>
+        <div class="exp-name" title="${exp.name}">${exp.name}</div></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="exp-amt">৳${Number(exp.amt).toLocaleString('en-IN')}</div>
+        <button class="exp-del" data-id="${exp.id}" title="Remove">&times;</button>
+      </div>`;
+    container.appendChild(div);
+  });
+  container.querySelectorAll('.exp-del').forEach(btn => {
+    btn.onclick = async () => {
+      await api(`/api/expenses/${btn.dataset.id}`,'DELETE');
+      const mk=monthKey();
+      expenses[mk]=(expenses[mk]||[]).filter(e=>String(e.id)!==btn.dataset.id);
+      renderExpenses(); updateFinancials();
+      showToast('Expense removed');
+    };
+  });
+  updateFinancials();
+}
+
+function totalExpenses() { return getExpenses().reduce((s,e)=>s+(Number(e.amt)||0),0); }
+
+function updateFinancials() {
+  const expTotal=totalExpenses(), expCount=getExpenses().length;
+  let rev=0;
+  clients.forEach(c=>{ if(getStatus(c.id)==='paid') rev+=(c.amt||0); });
+  const profit=rev-expTotal;
+  document.getElementById('pExp').textContent='৳'+expTotal.toLocaleString('en-IN');
+  document.getElementById('pExpCount').textContent=`${expCount} item${expCount!==1?'s':''} this month`;
+  document.getElementById('expTotalBadge').textContent='৳'+expTotal.toLocaleString('en-IN');
+  const profitEl=document.getElementById('pProfit');
+  profitEl.textContent=(profit<0?'-':'')+'৳'+Math.abs(profit).toLocaleString('en-IN');
+  profitEl.className='profit-val '+(profit>=0?'pos':'neg');
+  document.getElementById('profitIcon').textContent=profit>=0?'📈':'📉';
+}
+
+// ── Table render ──────────────────────────────────────
+function populateAreas() {
+  const sel=document.getElementById('filterArea');
+  const ex=[...sel.options].map(o=>o.value);
+  [...new Set(clients.map(c=>c.area).filter(Boolean))].sort().forEach(a=>{
+    if(!ex.includes(a)){ const o=document.createElement('option'); o.value=a; o.textContent=a; sel.appendChild(o); }
+  });
+}
+
+function filtered() {
+  const q=document.getElementById('search').value.toLowerCase().trim();
+  const st=document.getElementById('filterStatus').value;
+  const ar=document.getElementById('filterArea').value;
+  return clients.filter(c=>{
+    const mQ=!q||c.name.toLowerCase().includes(q)||(c.phone||'').includes(q)||(c.client_id||'').toLowerCase().includes(q);
+    const mS=st==='all'||getStatus(c.id)===st;
+    const mA=ar==='all'||c.area===ar;
+    return mQ&&mS&&mA;
+  });
+}
+
+function render() {
+  document.getElementById('monthDisplay').textContent=monthLabel();
+  let paid=0,unpaid=0,rev=0;
+  clients.forEach(c=>{ if(getStatus(c.id)==='paid'){paid++;rev+=(c.amt||0);}else unpaid++; });
+  document.getElementById('sTotal').textContent=clients.length;
+  document.getElementById('sPaid').textContent=paid;
+  document.getElementById('sUnpaid').textContent=unpaid;
+  document.getElementById('sRev').textContent='৳'+rev.toLocaleString('en-IN');
+  updateFinancials();
+
+  const list=filtered();
+  const totalPages=Math.max(1,Math.ceil(list.length/PER_PAGE));
+  if(page>=totalPages) page=totalPages-1;
+  const slice=list.slice(page*PER_PAGE,(page+1)*PER_PAGE);
+  const tbody=document.getElementById('tbody');
+  tbody.innerHTML='';
+  document.getElementById('emptyState').style.display=list.length===0?'block':'none';
+
+  slice.forEach((c,idx)=>{
+    const s=getStatus(c.id), d=getPaidDate(c.id);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td class="td-num">${page*PER_PAGE+idx+1}</td>
+      <td class="td-id">${c.client_id}</td>
+      <td class="td-name">${c.name}</td>
+      <td class="td-phone">${c.phone||'—'}</td>
+      <td class="td-area">${c.area||'—'}</td>
+      <td style="color:var(--text2)">${c.pkg||'—'}</td>
+      <td class="td-amt">৳${(c.amt||0).toLocaleString('en-IN')}</td>
+      <td><span class="badge ${s}">${s==='paid'?'Paid':'Unpaid'}</span></td>
+      <td class="td-date">${d||'—'}</td>
+      <td id="ra${idx}" style="display:flex;gap:5px;align-items:center;"></td>`;
+    tbody.appendChild(tr);
+    const act=document.getElementById('ra'+idx);
+    const b=document.createElement('button');
+    if(s==='unpaid'){b.className='btn btn-paid';b.textContent='✓ Paid';b.onclick=()=>markPay(c.id,'paid');}
+    else{b.className='btn btn-undo';b.textContent='↩ Undo';b.onclick=()=>markPay(c.id,'unpaid');}
+    act.appendChild(b);
+    const del=document.createElement('button');
+    del.className='btn-del';del.title='Delete';del.innerHTML='&times;';del.onclick=()=>delClient(c.id);
+    act.appendChild(del);
+  });
+  document.getElementById('pageInfo').textContent=list.length===0?'No results':`Showing ${page*PER_PAGE+1}–${Math.min((page+1)*PER_PAGE,list.length)} of ${list.length}`;
+  document.getElementById('prevP').disabled=page===0;
+  document.getElementById('nextP').disabled=page>=totalPages-1;
+}
+
+document.getElementById('prevM').onclick=async()=>{ curMonth--; if(curMonth<0){curMonth=11;curYear--;} page=0; await loadAll(); };
+document.getElementById('nextM').onclick=async()=>{ curMonth++; if(curMonth>11){curMonth=0;curYear++;} page=0; await loadAll(); };
+document.getElementById('search').oninput=()=>{page=0;render();};
+document.getElementById('filterStatus').onchange=()=>{page=0;render();};
+document.getElementById('filterArea').onchange=()=>{page=0;render();};
+document.getElementById('prevP').onclick=()=>{page--;render();};
+document.getElementById('nextP').onclick=()=>{page++;render();};
+
+document.getElementById('exportBtn').onclick=()=>{
+  const rows=[['ID','Name','Phone','Area','Package','Bill (BDT)','Status','Paid Date']];
+  clients.forEach(c=>rows.push([c.client_id,c.name,c.phone||'',c.area||'',c.pkg||'',c.amt||0,getStatus(c.id),getPaidDate(c.id)||'']));
+  rows.push([],['--- EXPENSES ---','','','','','','','']);
+  getExpenses().forEach(e=>rows.push(['',e.name,'','','',e.amt,'','']));
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv); a.download=`billing-${monthKey()}.csv`; a.click();
+  showToast('CSV exported!');
+};
+
+function showToast(msg,type='') {
+  const t=document.getElementById('toast'); t.textContent=msg; t.className='toast show'+(type?' '+type:'');
+  setTimeout(()=>{ t.className='toast'; },2300);
+}
+</script>
+</body>
+</html>
